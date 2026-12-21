@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>거래명세서</title>
+<style>
+  :root {
+    /* 앱(홈 허브)과 같은 어두운 색 */
+    --bg: #0f1115; --card: #1a1e26; --card2: #232834; --ink: #f2f4f8; --muted: #8b94a7; --line: #2c3240;
+    --accent: #2f6bff; --accent-ink: #ffffff; --warn: #ff9a6b; --ok: #1f9d5c; --danger: #d93a3f;
+    --pv: #0b0d11; --ph: #5b6477;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f2f4f8; --card: #ffffff; --card2: #e8ecf3; --ink: #151922; --muted: #667085; --line: #dde2ea;
+    --warn: #c8501b; --pv: #e3e7ee; --ph: #a3abbc;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif; font-size: 17px; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; }
+  .hl { display: flex; align-items: center; }
+  .homebtn { display: none; align-items: center; flex: none; height: 40px; padding: 0 18px; margin-right: 12px; border-radius: 20px;
+    background: var(--card2); color: var(--ink); text-decoration: none; font-size: 16px; white-space: nowrap; }
+  .homebtn:active { background: var(--accent); color: #fff; }
+  .inapp .homebtn { display: inline-flex; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  main { display: block; padding: 12px 16px 96px; max-width: 1100px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 8px; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=date] { width: 100%; min-height: 46px; padding: 8px 12px; font-size: 18px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  input::placeholder { color: var(--ph); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; min-height: 18px; }
+  .hint.warn { color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 4px 0; vertical-align: middle; }
+  td.name { width: 38%; font-size: 17px; }
+  td.qty { width: 34%; padding-right: 8px; }
+  td.amt { width: 28%; text-align: right; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+  tr.zero td.name { color: var(--muted); }
+  .row2 { display: block; }
+  .sumline { display: flex; justify-content: space-between; padding: 6px 0; font-variant-numeric: tabular-nums; }
+  .sumline.big { font-size: 20px; font-weight: 700; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
+  .btn { min-height: 48px; padding: 0 18px; font-size: 17px; font-weight: 600; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card2); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.small { min-height: 38px; padding: 0 12px; font-size: 14px; }
+  .btn:disabled { opacity: .5; }
+  .actions { display: flex; }
+  .actions .btn { margin-right: 8px; }
+  .actions .btn.primary { flex: 1; margin-right: 0; }
+  .history .item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .item-btns { display: flex; gap: 8px; flex-shrink: 0; margin-left: 10px; }
+  .btn { white-space: nowrap; }
+  .history .item > div:first-child { min-width: 0; }
+  .history .item:first-child { border-top: 0; }
+  .history .meta { color: var(--muted); font-size: 13px; }
+  .link { background: none; border: 0; color: var(--accent); font-size: 14px; padding: 4px 0; text-decoration: underline; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 92%; padding: 12px 18px;
+    border-radius: 10px; color: #fff; font-size: 16px; background: var(--ok); display: none; z-index: 30; }
+  .toast.err { background: var(--danger); }
+  .modal { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(15,20,30,.6); display: none; z-index: 20; }
+  .modal .box { position: absolute; left: 12px; right: 12px; top: 12px; bottom: 12px; background: var(--card); border-radius: 12px;
+    display: flex; flex-direction: column; max-width: 820px; margin: 0 auto; }
+  .modal .view { flex: 1; overflow: auto; padding: 8px; background: var(--pv); border-radius: 12px 12px 0 0; text-align: center; }
+  .modal .view img { max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,.6); }
+  .ask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(15,20,30,.55); display: none; z-index: 40; align-items: center; justify-content: center; }
+  .ask .box { background: var(--card); border-radius: 14px; padding: 22px; width: min(92%, 420px); box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .ask .msg { font-size: 18px; line-height: 1.5; margin-bottom: 18px; }
+  .ask .row { display: flex; gap: 10px; justify-content: flex-end; }
+  .ask .row .btn { min-width: 96px; }
+  .modal .bar { padding: 10px 12px; border-top: 1px solid var(--line); }
+  .modal .info { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .modal .info.warn { color: var(--warn); font-weight: 600; }
+  @media (min-width: 820px) {
+    main { display: grid; grid-template-columns: 1fr 380px; grid-column-gap: 16px; align-items: start; }
+    .side { position: sticky; top: 12px; }
+  }
+</style>
+<script>
+/* 화면 모드(라이트/다크/시간 지정)와 '앱에서 열림' 표시. 홈 허브가 주소에 넣어 주는 값을 따른다.
+   ?app=1&theme=light|dark|auto&dark=1140&light=420  (시각은 0시부터의 분) */
+(function () {
+  var q = {}, t = null, ls = null;
+  try { location.search.replace(/^\?/, "").split("&").forEach(function (p) { var kv = p.split("="); if (kv[0]) q[kv[0]] = decodeURIComponent(kv[1] || ""); }); } catch (e) {}
+  try { ls = JSON.parse(localStorage.getItem("rcpt_theme") || "null"); } catch (e) {}
+  var T = { mode: "dark", dark: 1140, light: 420 };
+  if (ls && ls.mode) T = ls;
+  if (q.theme === "light" || q.theme === "dark" || q.theme === "auto") {
+    T = { mode: q.theme, dark: parseInt(q.dark, 10), light: parseInt(q.light, 10) };
+    if (!(T.dark >= 0 && T.dark < 1440)) T.dark = 1140;
+    if (!(T.light >= 0 && T.light < 1440)) T.light = 420;
+    try { localStorage.setItem("rcpt_theme", JSON.stringify(T)); } catch (e) {}
+  }
+  function eff() {
+    if (T.mode !== "auto") return T.mode;
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    return (T.dark < T.light ? (m >= T.dark && m < T.light) : (m >= T.dark || m < T.light)) ? "dark" : "light";
+  }
+  function apply() { var e = eff(), r = document.documentElement; if (r.getAttribute("data-theme") !== e) r.setAttribute("data-theme", e); }
+  apply(); setInterval(apply, 30000);
+  var inApp = q.app === "1";
+  try { if (inApp) sessionStorage.setItem("inapp", "1"); else inApp = sessionStorage.getItem("inapp") === "1"; } catch (e) {}
+  if (inApp) document.documentElement.className += " inapp";
+})();
+</script>
+</head>
+<body>
+<header>
+  <div class="hl"><a class="homebtn" id="homeBtn" href="homehub://home">← 홈</a><h1>거래명세서</h1></div>
+  <span class="sub" id="printerInfo"></span>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card">
+      <h2>지점별 수량 <span id="unitInfo" style="font-weight:400"></span></h2>
+      <table><tbody id="rows"></tbody></table>
+    </div>
+    <div class="card history">
+      <h2>최근 인쇄 기록</h2>
+      <div id="history"><span class="hint">아직 기록이 없어요.</span></div>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="card">
+      <div class="field">
+        <label for="date">발행일자</label>
+        <input type="date" id="date">
+      </div>
+      <div class="field">
+        <label for="prev">전잔금</label>
+        <input type="text" id="prev" class="num" inputmode="numeric" autocomplete="off">
+        <div class="hint" id="prevHint"></div>
+        <button class="link" id="prevReset" style="display:none">전날 총잔액으로 되돌리기</button>
+      </div>
+      <div class="field">
+        <label for="ret">반품 수량</label>
+        <input type="text" id="ret" class="num" inputmode="numeric" autocomplete="off" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="deposit">입금</label>
+        <input type="text" id="deposit" class="num" inputmode="numeric" autocomplete="off" placeholder="0">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sumline"><span>총 수량</span><span id="sQty">0</span></div>
+      <div class="sumline"><span>합계금액</span><span id="sAmount">₩0</span></div>
+      <div class="sumline"><span>총합계 (전잔금 + 합계)</span><span id="sGrand">₩0</span></div>
+      <div class="sumline big"><span>총잔액</span><span id="sBalance">₩0</span></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="clear">수량 지우기</button>
+      <button class="btn primary" id="preview">미리보기 후 인쇄</button>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="view"><img id="previewImg" alt="미리보기"><div id="noImg" class="hint" style="display:none;padding:24px">미리보기 이미지를 만들 수 없어요. 인쇄는 가능합니다.</div></div>
+    <div class="bar">
+      <div class="info" id="modalInfo"></div>
+      <div class="actions">
+        <button class="btn" id="closeModal">돌아가기</button>
+        <button class="btn primary" id="doPrint">인쇄</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="ask" id="ask">
+  <div class="box">
+    <div class="msg" id="askMsg"></div>
+    <div class="row"><button class="btn" id="askNo">취소</button><button class="btn primary" id="askYes">확인</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var stores = [], price = 0, basePrice = 0, token = null, autoPrev = null, prevEdited = false, busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var qtyInputs = [];
+
+  function won(n) { return (n < 0 ? "-₩" : "₩") + Math.abs(n).toLocaleString("ko-KR"); }
+  function num(s, allowNeg) {
+    var t = String(s == null ? "" : s).replace(allowNeg ? /[^0-9\-]/g : /[^0-9]/g, "");
+    if (allowNeg) t = (t.charAt(0) === "-" ? "-" : "") + t.replace(/-/g, "");
+    return t;
+  }
+  function val(id, allowNeg) { var t = num($(id).value, allowNeg); return t === "" || t === "-" ? 0 : parseInt(t, 10); }
+  function fmt(n) { return n.toLocaleString("ko-KR"); }
+  function setMoney(id, n) { $(id).value = (n === "" || n == null) ? "" : fmt(n); }
+  function formatField(id, allowNeg) {
+    var el = $(id), t = num(el.value, allowNeg);
+    el.value = (t === "" || t === "-") ? t : fmt(parseInt(t, 10));
+  }
+
+  function ask(message, onYes) {
+    $("askMsg").textContent = message;
+    $("ask").style.display = "flex";
+    $("askYes").onclick = function () { $("ask").style.display = "none"; onYes(); };
+    $("askNo").onclick = function () { $("ask").style.display = "none"; };
+  }
+  function toast(msg, isErr) {
+    var t = $("toast");
+    t.textContent = msg; t.className = "toast" + (isErr ? " err" : ""); t.style.display = "block";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.style.display = "none"; }, isErr ? 6000 : 3500);
+  }
+
+  function api(path, opts) {
+    return fetch(path, opts).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || "요청에 실패했어요."); e.status = r.status; throw e; }
+        return j;
+      }, function () { throw new Error("서버 응답을 읽지 못했어요."); });
+    });
+  }
+
+  // ---- 계산 (엑셀 수식과 동일) ----
+  function totals() {
+    var q = 0;
+    for (var i = 0; i < qtyInputs.length; i++) q += val(qtyInputs[i].id);
+    var ret = val("ret"), amount = (q - ret) * price, grand = val("prev", true) + amount;
+    return { qty: q, ret: ret, amount: amount, grand: grand, balance: grand - val("deposit", true) };
+  }
+  function refresh() {
+    var t = totals();
+    $("sQty").textContent = t.qty.toLocaleString("ko-KR") + (t.ret ? " (반품 " + t.ret + ")" : "");
+    $("sAmount").textContent = won(t.amount);
+    $("sGrand").textContent = won(t.grand);
+    $("sBalance").textContent = won(t.balance);
+    for (var i = 0; i < qtyInputs.length; i++) {
+      var v = val(qtyInputs[i].id), tr = qtyInputs[i].parentNode.parentNode;
+      tr.className = v === 0 ? "zero" : "";
+      document.getElementById("amt" + i).textContent = v ? won(v * price) : "";
+    }
+    saveDraft();
+  }
+
+  // ---- 임시 저장 (같은 날 새로고침해도 입력 유지) ----
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function saveDraft() {
+    try {
+      var q = {};
+      for (var i = 0; i < qtyInputs.length; i++) q[stores[i]] = qtyInputs[i].value;
+      localStorage.setItem("receiptDraft", JSON.stringify({ day: today(), date: $("date").value, q: q,
+        prev: $("prev").value, prevEdited: prevEdited, ret: $("ret").value, deposit: $("deposit").value }));
+    } catch (e) {}
+  }
+  function clearDraft() { try { localStorage.removeItem("receiptDraft"); } catch (e) {} }
+  function loadDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem("receiptDraft") || "null");
+      if (!d || d.day !== today()) return false;
+      $("date").value = d.date || $("date").value;
+      for (var i = 0; i < qtyInputs.length; i++) qtyInputs[i].value = (d.q && d.q[stores[i]]) || "";
+      $("ret").value = d.ret || ""; $("deposit").value = d.deposit || "";
+      if (d.prevEdited) { prevEdited = true; $("prev").value = d.prev; }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---- 전잔금 ----
+  function applyPrev(info) {
+    autoPrev = info.balance;
+    if (!prevEdited) setMoney("prev", autoPrev);
+    showPrevHint(info.from_date);
+    refresh();
+  }
+  function showPrevHint(fromDate) {
+    var hint = $("prevHint"), reset = $("prevReset");
+    if (autoPrev == null) { hint.textContent = "이전 기록이 없어요. 전잔금을 직접 입력해 주세요."; hint.className = "hint warn"; reset.style.display = "none"; return; }
+    if (prevEdited && val("prev", true) !== autoPrev) {
+      hint.textContent = "직접 수정됨 (자동값 " + won(autoPrev) + ")"; hint.className = "hint warn"; reset.style.display = "inline";
+    } else {
+      if (fromDate && fromDate === $("date").value) hint.textContent = "이미 인쇄한 날짜예요. 그때 쓴 전잔금을 자동 입력했어요";
+      else hint.textContent = fromDate ? fromDate.slice(5).replace("-", "/") + " 총잔액 자동 입력" : "전날 총잔액 자동 입력";
+      hint.className = "hint"; reset.style.display = "none";
+    }
+    hint.dataset.from = fromDate || "";
+  }
+  function loadPrev() {
+    var day = $("date").value;
+    if (!day) return;
+    api("/api/prev-balance?date=" + encodeURIComponent(day)).then(applyPrev).catch(function () {});
+  }
+
+  // ---- 화면 만들기 ----
+  function build() {
+    var tb = $("rows");
+    stores.forEach(function (name, i) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = '<td class="name"></td><td class="qty"><input type="text" class="num" inputmode="numeric" autocomplete="off" placeholder="0"></td><td class="amt"></td>';
+      tr.children[0].textContent = name;
+      tr.children[2].id = "amt" + i;
+      var input = tr.querySelector("input");
+      input.id = "q" + i;
+      input.addEventListener("input", function () { var c = num(input.value); if (c !== input.value) input.value = c; refresh(); });
+      input.addEventListener("focus", function () { try { input.select(); } catch (e) {} });
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); var n = qtyInputs[i + 1]; if (n) n.focus(); else $("ret").focus(); }
+      });
+      tb.appendChild(tr); qtyInputs.push(input);
+    });
+  }
+
+  function loadHistory() {
+    api("/api/history").then(function (r) {
+      var box = $("history");
+      if (!r.entries.length) return;
+      box.innerHTML = "";
+      r.entries.forEach(function (e) {
+        var div = document.createElement("div"); div.className = "item";
+        var left = document.createElement("div");
+        left.innerHTML = "<div></div><div class='meta'></div>";
+        left.children[0].textContent = e.date.slice(5).replace("-", "/") + "  총잔액 " + won(e.balance);
+        left.children[1].textContent = "합계 " + won(e.amount) + " · 입금 " + won(e.deposit || 0);
+        var btns = document.createElement("div"); btns.className = "item-btns";
+        var b = document.createElement("button"); b.className = "btn small"; b.textContent = "불러오기";
+        b.addEventListener("click", function () { loadEntry(e); });
+        var r = document.createElement("button"); r.className = "btn small primary"; r.textContent = "재인쇄";
+        r.addEventListener("click", function () { reprintEntry(e); });
+        btns.appendChild(b); btns.appendChild(r);
+        div.appendChild(left); div.appendChild(btns); box.appendChild(div);
+      });
+    }).catch(function () {});
+  }
+  function loadEntry(e) {
+    ask(e.date.slice(5).replace("-", "/") + " 기록을 불러올까요? 지금 입력한 내용은 사라져요.", function () { applyEntry(e); });
+  }
+  // 재인쇄: 기록 내용을 그대로 채우고 미리보기를 연다. 인쇄는 미리보기에서 한 번 더 눌러야 나간다.
+  function reprintEntry(e) {
+    ask(e.date.slice(5).replace("-", "/") + " 전표를 같은 내용으로 다시 인쇄할까요?", function () { applyEntry(e); $("preview").click(); });
+  }
+  function setPrice(p) {
+    price = p;
+    $("unitInfo").textContent = "· 단가 " + won(price) + (price !== basePrice ? " (그 당시 단가)" : "");
+  }
+  function applyEntry(e) {
+    setPrice(e.unit_price || basePrice);
+    $("date").value = e.date;
+    for (var i = 0; i < qtyInputs.length; i++) { var v = e.quantities[stores[i]]; qtyInputs[i].value = v ? String(v) : ""; }
+    $("ret").value = e.return_qty ? String(e.return_qty) : ""; $("deposit").value = e.deposit ? fmt(e.deposit) : "";
+    prevEdited = true; setMoney("prev", e.prev_balance);
+    api("/api/prev-balance?date=" + encodeURIComponent(e.date)).then(applyPrev).catch(function () { refresh(); });
+    window.scrollTo(0, 0);
+  }
+
+  // ---- 미리보기 / 인쇄 ----
+  function payload() {
+    var q = {};
+    for (var i = 0; i < qtyInputs.length; i++) q[stores[i]] = val(qtyInputs[i].id);
+    return { date: $("date").value, quantities: q, return_qty: val("ret"), prev_balance: val("prev", true), deposit: val("deposit", true), unit_price: price };
+  }
+  function setBusy(b, label) { busy = b; $("preview").disabled = b; $("doPrint").disabled = b; if (label) $("preview").textContent = label; }
+
+  $("preview").addEventListener("click", function () {
+    if (busy) return;
+    if (!$("date").value) { toast("발행일자를 선택해 주세요.", true); return; }
+    if ($("prev").value.replace(/\s/g, "") === "") { toast("전잔금을 입력해 주세요.", true); $("prev").focus(); return; }
+    var t = totals();
+    if (t.qty === 0) { toast("수량이 모두 0이에요.", true); return; }
+    setBusy(true, "문서 만드는 중…");
+    api("/api/render", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) })
+      .then(function (r) {
+        token = r.token;
+        var img = $("previewImg"), no = $("noImg");
+        if (r.png_url) { img.src = r.png_url + "?t=" + Date.now(); img.style.display = "inline-block"; no.style.display = "none"; }
+        else { img.style.display = "none"; no.style.display = "block"; }
+        var info = $("modalInfo"), s = r.summary;
+        info.className = "info";
+        info.textContent = $("date").value + " · 수량 " + s.net_qty.toLocaleString("ko-KR") + " · 합계 " + won(s.amount) + " · 총잔액 " + won(s.balance);
+        if (r.pages && r.pages > 1) { info.className = "info warn"; info.textContent = "주의: " + r.pages + "장으로 출력돼요. 인쇄 전에 양식을 확인해 주세요. " + info.textContent; }
+        $("modal").style.display = "block"; $("doPrint").disabled = false;
+      })
+      .catch(function (e) { toast(e.message, true); })
+      .then(function () { setBusy(false, "미리보기 후 인쇄"); });
+  });
+  $("closeModal").addEventListener("click", function () { $("modal").style.display = "none"; });
+  $("doPrint").addEventListener("click", function () {
+    if (busy || !token) return;
+    setBusy(true);
+    api("/api/print", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token }) })
+      .then(function (r) {
+        $("modal").style.display = "none"; token = null;
+        toast("인쇄를 보냈어요. 총잔액 " + won(r.summary.balance));
+        clearDraft(); prevEdited = false; setPrice(basePrice); loadHistory(); loadPrev();
+        for (var i = 0; i < qtyInputs.length; i++) qtyInputs[i].value = "";
+        $("ret").value = ""; $("deposit").value = ""; refresh();
+      })
+      .catch(function (e) { toast(e.message, true); if (e.status === 409 || e.status === 410) $("modal").style.display = "none"; })
+      .then(function () { setBusy(false, "미리보기 후 인쇄"); });
+  });
+
+  $("clear").addEventListener("click", function () {
+    ask("입력한 수량을 모두 지울까요?", function () {
+      for (var i = 0; i < qtyInputs.length; i++) qtyInputs[i].value = "";
+      $("ret").value = ""; $("deposit").value = ""; setPrice(basePrice); refresh();
+    });
+  });
+  $("date").addEventListener("change", function () { loadPrev(); saveDraft(); });
+  $("prev").addEventListener("input", function () { formatField("prev", true); prevEdited = true; showPrevHint($("prevHint").dataset.from); refresh(); });
+  $("prevReset").addEventListener("click", function () { prevEdited = false; setMoney("prev", autoPrev); showPrevHint($("prevHint").dataset.from); refresh(); });
+  ["ret", "deposit"].forEach(function (id) {
+    $(id).addEventListener("input", function () { if (id === "deposit") formatField("deposit", true); else { var c = num($(id).value); if (c !== $(id).value) $(id).value = c; } refresh(); });
+    $(id).addEventListener("focus", function () { try { $(id).select(); } catch (e) {} });
+  });
+
+  // ---- 자정 넘김: 화면을 켜둔 채 0시가 지나면 발행일을 새 '오늘+1'로 갱신 ----
+  var lastDefault = null;
+  function checkRollover() {
+    api("/api/state").then(function (s) {
+      if (lastDefault && s.default_date !== lastDefault) {
+        // 발행일을 직접 바꾸지 않았을 때만 자동 갱신
+        if ($("date").value === lastDefault) {
+          $("date").value = s.default_date;
+          prevEdited = false; loadPrev(); saveDraft();
+          toast("날짜가 바뀌어 발행일을 " + s.default_date.slice(5).replace("-", "/") + "로 갱신했어요.");
+        }
+      }
+      lastDefault = s.default_date;
+    }).catch(function () {});
+  }
+  setInterval(checkRollover, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkRollover(); });
+
+  api("/api/state").then(function (s) {
+    lastDefault = s.default_date;
+    stores = s.stores; price = basePrice = s.unit_price;
+    $("printerInfo").textContent = "프린터 " + s.printer + (s.dry_run ? " (시험 모드: 실제로 인쇄하지 않음)" : "");
+    $("unitInfo").textContent = "· 단가 " + won(price);
+    $("date").value = s.default_date;
+    build();
+    applyPrev({ balance: s.prev_balance, from_date: s.prev_balance_date });
+    if (loadDraft()) { if (!prevEdited) loadPrev(); showPrevHint($("prevHint").dataset.from); }
+    refresh(); loadHistory();
+    var m = /[?&]reprint=(\d{4}-\d{2}-\d{2})/.exec(location.search);
+    if (m) {
+      api("/api/history").then(function (r) {
+        var hit = null;
+        r.entries.forEach(function (e) { if (e.date === m[1]) hit = e; });
+        if (hit) { applyEntry(hit); $("preview").click(); }
+        else toast("해당 날짜의 인쇄 기록을 찾지 못했어요.", true);
+        if (window.history && history.replaceState) history.replaceState(null, "", location.pathname);
+      }).catch(function () {});
+    }
+  }).catch(function (e) { toast("서버에 연결하지 못했어요: " + e.message, true); });
+})();
+</script>
+</body>
+</html>

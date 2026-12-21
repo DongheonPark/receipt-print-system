@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>홈 허브</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #1a1e26; --card2: #232834; --line: #2c3240;
+    --text: #f2f4f8; --muted: #8b94a7; --accent: #2f6bff; --accent2: #6c9bff;
+    --ok: #34c77b; --warn: #ff8a5b; --warnink: #1a0f0a;
+    --notebg: #3a2620; --notefg: #ffc7b2; --mbar: #3a4560; --dim: #4b5366; --dim2: #5b6477;
+    --box: #3a4358; --toastbg: #ffffff; --toastfg: #111111; --badtxt: #ff8a8a; --track: #232834;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f2f4f8; --card: #ffffff; --card2: #e8ecf3; --line: #dde2ea;
+    --text: #151922; --muted: #667085; --accent: #2f6bff; --accent2: #5b8cff;
+    --ok: #1f9d5c; --warn: #d9531e; --warnink: #ffffff;
+    --notebg: #ffe8dd; --notefg: #8a3a1c; --mbar: #c5cde0; --dim: #aab2c3; --dim2: #a3abbc;
+    --box: #dfe4ee; --toastbg: #1c2230; --toastfg: #ffffff; --badtxt: #d92d2d; --track: #e3e8f0;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans KR", "Noto Sans CJK KR", sans-serif; overflow: hidden; }
+  .view { display: none; height: 100%; padding: 24px 28px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .view.on { display: flex; flex-direction: column; }
+
+  /* 메인 */
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .clock { font-size: 84px; line-height: 1; font-weight: 300; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+  .clock .sec { font-size: 34px; font-weight: 300; letter-spacing: 0; color: var(--muted); margin-left: 6px; }
+  .clock .ampm { font-size: 34px; font-weight: 400; letter-spacing: 0; color: var(--muted); margin-right: 14px; }
+  .date { margin-top: 8px; font-size: 22px; color: var(--muted); }
+  .gear { width: 48px; height: 48px; border-radius: 24px; border: 0; background: var(--card); color: var(--muted); font-size: 22px; }
+  .notice { margin-top: 18px; padding: 14px 18px; border-radius: 14px; background: var(--notebg); color: var(--notefg); font-size: 17px; display: none; }
+  .notice.on { display: block; }
+  .notice button { margin-left: 12px; padding: 6px 14px; border-radius: 8px; border: 0; background: var(--warn); color: var(--warnink); font-size: 15px; font-weight: 600; }
+
+  .grid { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex: none; align-content: start; padding-bottom: 12px; }
+  .tile { cursor: pointer; overflow: hidden; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; text-align: left; color: var(--text); background: var(--card); border-radius: 22px;
+    padding: 22px; display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; }
+  .tile:active { background: var(--card2); transform: scale(.99); }
+  .tile .ico { font-size: 40px; }
+  .tile .name { font-size: 26px; font-weight: 600; }
+  .tile .sub { margin-top: 4px; font-size: 16px; line-height: 1.35; color: var(--muted); }
+  .tile .name { line-height: 1.2; }
+  .tile.primary { grid-column: 1 / -1; min-height: 190px; background: linear-gradient(135deg, #2f6bff, #1f46b8); }
+  #tApps { grid-column: 1 / -1; }
+  .tile.primary .sub { color: #cfe0ff; }
+  .tile.primary { color: #fff; }
+  .tile.primary .name { font-size: 34px; }
+
+
+  /* 서버 상태 */
+  .topr { display: flex; align-items: center; gap: 12px; flex: none; }
+  .stat { display: flex; align-items: center; height: 48px; padding: 0 18px 0 16px; border-radius: 24px; background: var(--card); color: var(--text); font-size: 17px; white-space: nowrap; cursor: pointer; }
+  .stat .dot { margin-right: 10px; }
+  .dot { width: 14px; height: 14px; border-radius: 7px; background: #5b6376; flex: none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 199, 123, .2); }
+  .dot.bad { background: #ff4d4d; box-shadow: 0 0 0 4px rgba(255, 77, 77, .22); }
+  .dnote { display: none; margin-top: 10px; padding: 8px 14px; border-radius: 12px; background: var(--notebg); color: var(--notefg); font-size: 16px; }
+  .dnote.on { display: inline-block; }
+  .sbanner { display: flex; align-items: center; padding: 16px 20px; border-radius: 18px; background: var(--card); font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+  .sbanner .dot { margin-right: 14px; }
+  .sbanner small { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sc { background: var(--card); border-radius: 16px; padding: 16px 18px; min-width: 0; }
+  .sc .l { display: flex; align-items: center; color: var(--muted); font-size: 15px; }
+  .sc .l .dot { width: 10px; height: 10px; border-radius: 5px; margin-right: 8px; box-shadow: none; }
+  .sc .v { margin-top: 6px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .sc.bad .v { color: var(--badtxt); }
+  .sc .sub { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .sbar { margin-top: 10px; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+  .sbar span { display: block; height: 100%; border-radius: 4px; background: var(--ok); transition: width .5s; }
+  .sc.bad .sbar span { background: #ff4d4d; }
+  .slive { margin-top: 14px; color: var(--muted); font-size: 14px; }
+
+  /* 서브 화면 공통 */
+  .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 18px; }
+  .back { flex: none; white-space: nowrap; height: 48px; padding: 0 20px; border-radius: 24px; border: 0; background: var(--card); color: var(--text); font-size: 18px; }
+  .bar h1 { margin: 0; font-size: 26px; font-weight: 600; white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 18px; padding: 24px 0; }
+
+  /* 인쇄 내역 */
+  .hist { background: var(--card); border-radius: 18px; padding: 6px 20px; }
+  .row { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,.6fr) minmax(0,1fr) minmax(0,1fr) 96px; gap: 10px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); font-size: 19px; font-variant-numeric: tabular-nums; }
+  .row:first-child { border-top: 0; }
+  .row.head { color: var(--muted); font-size: 15px; padding: 12px 0; }
+  .row .r { text-align: right; }
+  .row .d small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  .row > div:last-child { text-align: right; }
+  .reprint { height: 44px; padding: 0 14px; white-space: nowrap; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; }
+  .reprint:active { background: var(--accent2); }
+  @media (max-width: 520px) { .hist { padding: 4px 12px; } .row { font-size: 15px; gap: 6px; grid-template-columns: minmax(0,1fr) minmax(0,.5fr) minmax(0,1.1fr) minmax(0,1.2fr) 64px; } .row.head { font-size: 12px; } .row .d small { font-size: 12px; } .reprint { height: 38px; padding: 0 8px; font-size: 14px; } }
+
+  /* 지점별 주문량 */
+  .grow { flex: 1; }
+  .segs { position: relative; display: flex; background: var(--card); border-radius: 22px; padding: 4px; }
+  .thumb { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 20px; background: var(--accent); transition: transform .3s cubic-bezier(.3,.7,.2,1), width .3s cubic-bezier(.3,.7,.2,1); }
+  .thumb.init { transition: none; }
+  .segb { position: relative; z-index: 1; height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: transparent; color: var(--muted); font-size: 16px; white-space: nowrap; transition: color .25s; }
+  .segb.on { color: #fff; font-weight: 600; }
+  @media (max-width: 560px) { .bar { gap: 8px 10px; } .bar h1 { font-size: 20px; } .bar .back { padding: 0 12px; font-size: 15px; } .segb { padding: 0 10px; font-size: 14px; height: 36px; } .segs { padding: 3px; } .thumb { top: 3px; bottom: 3px; } }
+  @media (max-width: 440px) { .bar { gap: 6px 6px; flex-wrap: nowrap; } .bar h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .segs { flex: none; } .bar h1 { font-size: 16px; } .bar .back { height: 38px; padding: 0 8px; font-size: 13px; } .segb { padding: 0 5px; font-size: 12px; height: 30px; } }
+  .seg { height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--card); color: var(--text); font-size: 16px; white-space: nowrap; }
+  .wsum { color: var(--muted); font-size: 17px; margin: -6px 0 14px; }
+  .wsum b { color: var(--text); font-weight: 600; }
+  .wrap { overflow: auto; -webkit-overflow-scrolling: touch; border-radius: 18px; background: var(--card); flex: 1; min-height: 0; }
+  table.w { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 18px; font-variant-numeric: tabular-nums; }
+  table.w th, table.w td { padding: 11px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.w thead th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-size: 14px; font-weight: 500; z-index: 2; }
+  table.w thead th small { display: block; font-size: 13px; color: var(--muted); }
+  table.w th:first-child, table.w td:first-child { position: sticky; left: 0; text-align: left; background: var(--card); z-index: 1; font-weight: 600; }
+  table.w thead th:first-child { background: var(--card2); z-index: 3; }
+  table.w td.none { color: var(--dim); }
+  table.w td.tot { font-weight: 700; border-left: 1px solid var(--line); }
+  table.w td.avg { color: var(--muted); }
+  table.w tfoot td { position: sticky; bottom: 0; background: var(--card2); font-weight: 700; border-bottom: 0; }
+  table.w tr.off th, table.w tr.off td { opacity: .5; }
+  table.w tbody tr { position: relative; background: var(--card); }
+
+  /* 월별 매출 */
+  .mchart { background: var(--card); border-radius: 18px; padding: 22px 20px 12px; }
+  .mplot { position: relative; height: 210px; margin-left: 72px; }
+  .mgrid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); }
+  .mtick { position: absolute; right: 100%; margin-right: 12px; transform: translateY(-50%); font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mcols { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; }
+  .mcol { flex: 1; min-width: 0; height: 100%; position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
+  .mbar { width: 24px; max-width: 60%; background: var(--mbar); border-radius: 4px 4px 0 0; transition: background .25s; }
+  .mcol.on .mbar { background: var(--accent); }
+  .mval { position: absolute; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mlabels { display: flex; margin: 0 0 0 72px; }
+  .mlabels div { flex: 1; min-width: 0; white-space: nowrap; text-align: center; font-size: 14px; color: var(--muted); padding-top: 8px; line-height: 1.25; }
+  .mlabels div.on { color: var(--text); font-weight: 600; }
+  .mlabels small { display: block; font-size: 12px; opacity: .8; }
+  .mstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+  .mstat { background: var(--card); border-radius: 16px; padding: 16px; min-width: 0; }
+  .mstat .l { color: var(--muted); font-size: 14px; }
+  .mstat .v { font-size: 26px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .mstat .d { font-size: 14px; margin-top: 4px; color: var(--muted); }
+  .mstat .d.up { color: var(--ok); } .mstat .d.down { color: var(--warn); }
+  .dt { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 16px; overflow: hidden; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .dt th, .dt td { padding: 11px 16px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .dt th:first-child, .dt td:first-child { text-align: left; }
+  .dt th { color: var(--muted); font-size: 14px; font-weight: 500; background: var(--card2); }
+  .dt tfoot td { font-weight: 700; background: var(--card2); border-bottom: 0; }
+  .dt td.dim { color: var(--dim2); }
+  @media (max-width: 720px) {
+    .mstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mplot, .mlabels { margin-left: 56px; }
+    .mstat .v { font-size: 22px; }
+    .mlabels div { font-size: 12px; }
+    .mlabels small { font-size: 11px; }
+    .dt { font-size: 15px; }
+    .dt th, .dt td { padding: 10px 8px; }
+  }
+
+  /* 앱 목록 */
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
+  .app { border: 0; background: var(--card); border-radius: 18px; padding: 16px 8px; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 15px; }
+  .app:active { background: var(--card2); }
+  .app img { width: 56px; height: 56px; border-radius: 14px; }
+  .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app.sys .box { width: 56px; height: 56px; border-radius: 14px; background: var(--box); display: grid; place-items: center; font-size: 30px; }
+
+  /* 설정 */
+  .field { background: var(--card); border-radius: 18px; padding: 20px; max-width: 640px; }
+  .field label { display: block; color: var(--muted); font-size: 15px; margin-bottom: 8px; }
+  .field input { width: 100%; font-size: 22px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .field .btns { margin-top: 16px; display: flex; gap: 12px; }
+  .field .btns button { height: 52px; padding: 0 26px; border: 0; border-radius: 14px; font-size: 18px; font-weight: 600; background: var(--accent); color: #fff; }
+  .field .btns button.ghost { background: var(--card2); color: var(--text); }
+  .field + .field { margin-top: 16px; }
+  .field .segs { display: inline-flex; background: var(--card2); }
+  .field .segs .segb { height: 46px; padding: 0 22px; font-size: 17px; }
+  .trow { display: none; align-items: center; margin-top: 16px; }
+  .trow.on { display: flex; }
+  .trow .tl { width: 120px; font-size: 17px; color: var(--text); }
+  .trow .tv { min-width: 130px; text-align: center; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stp { width: 52px; height: 52px; border: 0; border-radius: 26px; background: var(--card2); color: var(--text); font-size: 26px; line-height: 1; }
+  .stp:active { background: var(--accent); color: #fff; }
+  .tnow { margin-top: 14px; font-size: 15px; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--toastbg); color: var(--toastfg); padding: 12px 22px; border-radius: 24px; font-size: 17px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+
+  @media (min-width: 900px) {
+    .sgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid { grid-template-columns: repeat(4, 1fr); }
+    .tile.primary { grid-column: span 2; grid-row: span 2; }
+  }
+  @media (max-width: 720px) {
+    .view { padding: 16px 16px; }
+    .clock { font-size: 56px; }
+    .clock .ampm { font-size: 24px; margin-right: 8px; }
+    .clock .sec { font-size: 24px; margin-left: 4px; }
+    .date { font-size: 16px; }
+    .grid { gap: 12px; margin-top: 16px; }
+    .tile { min-height: 110px; padding: 16px; }
+    .tile.primary { min-height: 130px; }
+    .tile .ico { font-size: 30px; }
+    .tile .name { font-size: 20px; }
+    .tile.primary .name { font-size: 24px; }
+    .tile .sub { font-size: 14px; }
+  }
+  @media (max-width: 720px) { .sgrid { grid-template-columns: minmax(0, 1fr); } .stat { padding: 0 14px 0 12px; font-size: 15px; } }
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 메인 -->
+<section id="home" class="view on">
+  <div class="top">
+    <div id="clockBox" role="button" tabindex="0" aria-label="캘린더 열기" style="cursor:pointer">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+      <div class="dnote" id="dnote"></div>
+    </div>
+    <div class="topr">
+      <div class="stat" id="stat" role="button" tabindex="0" aria-label="서버 상태"><span class="dot" id="stDot"></span><span id="stTxt">확인 중</span></div>
+      <button class="gear" id="gear" aria-label="설정">⚙</button>
+    </div>
+  </div>
+  <div class="notice" id="notice">서버에 연결할 수 없어요. 라즈베리파이와 Wi-Fi 를 확인해 주세요.
+    <button id="retry">다시 시도</button></div>
+
+  <div class="grid">
+    <div class="tile primary" id="tReceipt" role="button" tabindex="0">
+      <div class="ico">🧾</div>
+      <div><div class="name">전표 작성</div><div class="sub">수량을 입력하고 거래명세서를 인쇄해요</div></div>
+    </div>
+    <div class="tile" id="tHistory" role="button" tabindex="0">
+      <div class="ico">🕘</div>
+      <div><div class="name">최근 인쇄 내역</div><div class="sub" id="histSub">최근 기록 보기</div></div>
+    </div>
+    <div class="tile" id="tWeekly" role="button" tabindex="0">
+      <div class="ico">📊</div>
+      <div><div class="name">지점별 주문량</div><div class="sub">최근 7일 · 지점별 수량</div></div>
+    </div>
+    <div class="tile" id="tMonthly" role="button" tabindex="0">
+      <div class="ico">💰</div>
+      <div><div class="name">월별 매출</div><div class="sub" id="monthSub">월별 합계금액 · 일별 내역</div></div>
+    </div>
+    <div class="tile" id="tHandwritten" role="button" tabindex="0">
+      <div class="ico">📝</div>
+      <div><div class="name">수기 명세서</div><div class="sub">빈 양식을 장수만큼 인쇄해요</div></div>
+    </div>
+    <div class="tile" id="tApps" role="button" tabindex="0">
+      <div class="ico">📱</div>
+      <div><div class="name">앱 목록</div><div class="sub">설치된 앱 · 설정</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 최근 인쇄 내역 -->
+<section id="history" class="view">
+  <div class="bar"><button class="back" data-go="home">← 홈</button><h1>최근 인쇄 내역</h1></div>
+  <div id="histBody"></div>
+</section>
+
+<!-- 지점별 주문량 -->
+<section id="weekly" class="view">
+  <div class="bar"><button class="back" data-go="home">← 홈</button><h1>지점별 주문량</h1>
+    <span class="grow"></span>
+    <div class="segs"><span class="thumb" id="thumb"></span><button class="segb on" id="sortOrder">지점 순서</button><button class="segb" id="sortTotal">합계 많은 순</button></div></div>
+  <div class="wsum" id="wsum"></div>
+  <div class="wrap" id="wBody"></div>
+</section>
+
+<!-- 월별 매출 -->
+<section id="monthly" class="view">
+  <div class="bar"><button class="back" data-go="home">← 홈</button><h1>월별 매출</h1></div>
+  <div id="mBody"></div>
+</section>
+
+<!-- 서버 상태 -->
+<section id="status" class="view">
+  <div class="bar"><button class="back" data-go="home">← 홈</button><h1>서버 상태</h1></div>
+  <div id="sBody"><div class="empty">불러오는 중…</div></div>
+</section>
+
+<!-- 앱 목록 -->
+<section id="apps" class="view">
+  <div class="bar"><button class="back" data-go="home">← 홈</button><h1>앱 목록</h1></div>
+  <div class="apps" id="appsBody"></div>
+</section>
+
+<!-- 설정 -->
+<section id="settings" class="view">
+  <div class="bar"><button class="back" data-go="home">← 홈</button><h1>설정</h1></div>
+  <div class="field">
+    <label for="server">전표 서버 주소</label>
+    <input id="server" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <div class="btns"><button id="saveServer">저장</button><button class="ghost" id="testServer">연결 확인</button></div>
+  </div>
+  <div class="field">
+    <label>화면 모드</label>
+    <div class="segs" id="themeSegs"><span class="thumb" id="themeThumb"></span><button class="segb" data-mode="light">라이트</button><button class="segb on" data-mode="dark">다크</button><button class="segb" data-mode="auto">시간 지정</button></div>
+    <div class="trow" id="rowDark"><span class="tl">다크 시작</span><button class="stp" data-k="dark" data-d="-1">−</button><span class="tv" id="darkTxt"></span><button class="stp" data-k="dark" data-d="1">+</button></div>
+    <div class="trow" id="rowLight"><span class="tl">라이트 시작</span><button class="stp" data-k="light" data-d="-1">−</button><span class="tv" id="lightTxt"></span><button class="stp" data-k="light" data-d="1">+</button></div>
+    <div class="tnow" id="themeNow"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var A = window.Android || null;
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- 화면 전환 ---------- */
+  var current = "home";
+  function show(name) {
+    var views = document.querySelectorAll(".view");
+    for (var i = 0; i < views.length; i++) views[i].classList.remove("on");
+    $(name).classList.add("on");
+    current = name;
+    if (name === "history") loadHistory();
+    if (name === "apps") loadApps();
+    if (name === "weekly") { loadWeekly(); placeThumb(true); setTimeout(function () { placeThumb(true); }, 120); }
+    if (name === "monthly") loadMonthly();
+    if (name === "status") { renderStatus(); lastPoll = Date.now(); pollStatus(); }
+    if (name === "settings") {
+      $("server").value = A ? A.getServerUrl() : "";
+      renderThemeUI(true); setTimeout(function () { placeThemeThumb(true); }, 120);
+    }
+  }
+  var backs = document.querySelectorAll("[data-go]");
+  for (var i = 0; i < backs.length; i++) {
+    backs[i].addEventListener("click", function (e) { show(e.currentTarget.getAttribute("data-go")); });
+  }
+  window.onNativeBack = function () { if (current !== "home") show("home"); };
+
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("on");
+    setTimeout(function () { t.classList.remove("on"); }, 2200);
+  }
+
+  /* ---------- 화면 모드 (라이트/다크/시간 지정) ---------- */
+  var T = { mode: "dark", dark: 19 * 60, light: 7 * 60 };   // 시각은 '분' (0~1439)
+  try {
+    var saved = JSON.parse(localStorage.getItem("hh_theme") || "null");
+    if (saved && (saved.mode === "light" || saved.mode === "dark" || saved.mode === "auto")) {
+      T.mode = saved.mode;
+      if (typeof saved.dark === "number") T.dark = saved.dark;
+      if (typeof saved.light === "number") T.light = saved.light;
+    }
+  } catch (e) {}
+  function saveTheme() { try { localStorage.setItem("hh_theme", JSON.stringify(T)); } catch (e) {} }
+  function effectiveTheme() {
+    if (T.mode !== "auto") return T.mode;
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    var dark = T.dark < T.light ? (m >= T.dark && m < T.light) : (m >= T.dark || m < T.light);
+    return dark ? "dark" : "light";
+  }
+  function hm(min) {
+    var h = Math.floor(min / 60), m = min % 60, h12 = h % 12 || 12;
+    return (h < 12 ? "오전 " : "오후 ") + h12 + ":" + (m < 10 ? "0" + m : m);
+  }
+  function applyTheme() {
+    var e = effectiveTheme();
+    if (document.documentElement.getAttribute("data-theme") !== e) document.documentElement.setAttribute("data-theme", e);
+    var now = $("themeNow");
+    if (now) now.textContent = "지금은 " + (e === "dark" ? "다크" : "라이트") + " 모드예요" +
+      (T.mode === "auto" ? " · " + hm(T.dark) + "부터 다크, " + hm(T.light) + "부터 라이트" : "");
+  }
+  function placeThemeThumb(instant) {
+    var segs = $("themeSegs"), t = $("themeThumb"), on = segs.querySelector(".segb.on");
+    if (!on || !on.offsetWidth) return;
+    if (instant) t.classList.add("init");
+    t.style.width = on.offsetWidth + "px";
+    t.style.transform = "translateX(" + on.offsetLeft + "px)";
+    if (instant) { void t.offsetWidth; t.classList.remove("init"); }
+  }
+  function renderThemeUI(instant) {
+    var bs = $("themeSegs").querySelectorAll(".segb");
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-mode") === T.mode);
+    $("rowDark").classList.toggle("on", T.mode === "auto");
+    $("rowLight").classList.toggle("on", T.mode === "auto");
+    $("darkTxt").textContent = hm(T.dark);
+    $("lightTxt").textContent = hm(T.light);
+    placeThemeThumb(instant);
+    applyTheme();
+  }
+  (function () {
+    var bs = $("themeSegs").querySelectorAll(".segb");
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function (e) {
+      T.mode = e.currentTarget.getAttribute("data-mode"); saveTheme(); renderThemeUI(false);
+    });
+    var st = document.querySelectorAll(".stp");
+    for (var j = 0; j < st.length; j++) st[j].addEventListener("click", function (e) {
+      var k = e.currentTarget.getAttribute("data-k"), d = parseInt(e.currentTarget.getAttribute("data-d"), 10);
+      T[k] = (T[k] + d * 30 + 1440) % 1440; saveTheme(); renderThemeUI(false);
+    });
+  })();
+  // 전표 작성 화면(서버)에도 같은 모드를 넘겨 준다.
+  function receiptPath(extra, page) {
+    return (page || "/") + "?app=1&theme=" + T.mode + "&dark=" + T.dark + "&light=" + T.light + (extra ? "&" + extra : "");
+  }
+  applyTheme();
+
+  /* ---------- 시계 ---------- */
+  var DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function tick() {
+    var d = new Date();
+    var h = d.getHours(), h12 = h % 12 || 12;
+    $("clock").innerHTML = '<span class="ampm">' + (h < 12 ? "오전" : "오후") + "</span>" + h12 + ":" + pad(d.getMinutes()) + '<span class="sec">:' + pad(d.getSeconds()) + "</span>";
+    applyTheme();
+    $("date").textContent = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DAYS[d.getDay()] + "요일";
+  }
+  tick(); setInterval(tick, 1000);
+  $("clockBox").addEventListener("click", function () { if (A && A.openCalendar) A.openCalendar(); });
+  window.onNoCalendar = function () { toast("캘린더 앱이 설치되어 있지 않아요"); };
+
+  /* ---------- 서버 호출(네이티브 브리지 경유) ---------- */
+  var pending = {}, seq = 0;
+  window.__http = function (id, status, body) {
+    var cb = pending[id]; delete pending[id];
+    if (cb) cb(status, body);
+  };
+  function get(path, cb) {
+    if (!A) { cb(0, "앱 안에서만 동작해요"); return; }
+    var id = "h" + (++seq); pending[id] = cb; A.httpGet(id, path);
+  }
+
+  /* ---------- 전표 작성 ---------- */
+  $("tHandwritten").addEventListener("click", function () { if (A) A.openServerPath(receiptPath("", "/handwritten")); else toast("앱 안에서만 열려요"); });
+  $("tReceipt").addEventListener("click", function () { if (A) A.openServerPath(receiptPath()); else toast("앱 안에서만 열려요"); });
+  $("tHistory").addEventListener("click", function () { show("history"); });
+  $("tApps").addEventListener("click", function () { show("apps"); });
+  $("gear").addEventListener("click", function () { show("settings"); });
+  $("retry").addEventListener("click", function () { if (A) A.openServerPath(receiptPath()); });
+  if (location.hash === "#offline") $("notice").classList.add("on");
+
+  /* ---------- 최근 인쇄 내역 ---------- */
+  function won(n) { return "₩" + Math.round(n).toLocaleString("ko-KR"); }
+  function sumQty(q) {
+    var t = 0, k;
+    if (!q) return 0;
+    for (k in q) { if (q.hasOwnProperty(k)) t += parseInt(q[k], 10) || 0; }
+    return t;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function render(entries) {
+    var box = $("histBody");
+    if (!entries.length) { box.innerHTML = '<div class="empty">아직 인쇄 기록이 없어요.</div>'; return; }
+    var h = '<div class="hist"><div class="row head"><div>날짜</div><div class="r">수량</div><div class="r">합계금액</div><div class="r">총잔액</div><div></div></div>';
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i], qty = sumQty(e.quantities) - (e.return_qty || 0);
+      var d = new Date(e.date + "T00:00:00"), wd = isNaN(d) ? "" : DAYS[d.getDay()] + "요일";
+      h += '<div class="row"><div class="d">' + esc(e.date) + '<small>' + wd + '</small></div>' +
+           '<div class="r">' + qty + '</div><div class="r">' + won(e.amount) + '</div><div class="r">' + won(e.balance) + '</div>' +
+           '<div><button class="reprint" data-date="' + esc(e.date) + '">재인쇄</button></div></div>';
+    }
+    box.innerHTML = h + "</div>";
+    var rb = box.querySelectorAll(".reprint");
+    for (var j = 0; j < rb.length; j++) {
+      rb[j].addEventListener("click", function (ev) {
+        var day = ev.currentTarget.getAttribute("data-date");
+        if (A) A.openServerPath(receiptPath("reprint=" + day));
+      });
+    }
+  }
+  function loadHistory() {
+    $("histBody").innerHTML = '<div class="empty">불러오는 중…</div>';
+    get("/api/history", function (status, body) {
+      if (status !== 200) { $("histBody").innerHTML = '<div class="empty">서버에 연결할 수 없어요. (' + esc(status) + ')</div>'; return; }
+      try { render(JSON.parse(body).entries || []); } catch (e) { $("histBody").innerHTML = '<div class="empty">내역을 읽지 못했어요.</div>'; }
+    });
+  }
+  // 메인 타일에 가장 최근 총잔액을 살짝 보여준다.
+  function peek() {
+    get("/api/history", function (status, body) {
+      if (status !== 200) return;
+      try {
+        var list = JSON.parse(body).entries || [];
+        if (list.length) $("histSub").textContent = list[0].date + " · 총잔액 " + won(list[0].balance);
+      } catch (e) {}
+    });
+  }
+  peek();
+
+  /* ---------- 지점별 주문량 ---------- */
+  var weeklyData = null, sortByTotal = false;
+  function n0(n) { return Math.round(n).toLocaleString("ko-KR"); }
+  function renderWeekly() {
+    var w = weeklyData, box = $("wBody");
+    var days = w.dates.length, rows = w.stores.slice(), i, j;
+    var max = 0;
+    for (i = 0; i < rows.length; i++) for (j = 0; j < days; j++) if (rows[i].qty[j] != null && rows[i].qty[j] > max) max = rows[i].qty[j];
+    var printedDays = 0, all = 0;
+    for (j = 0; j < days; j++) if (w.printed[j]) { printedDays++; all += w.day_totals[j] || 0; }
+    $("wsum").innerHTML = w.dates[0].slice(5).replace("-", "/") + " ~ " + w.dates[days - 1].slice(5).replace("-", "/") +
+      " · 인쇄한 날 <b>" + printedDays + "일</b> · 전체 <b>" + n0(all) + "개</b>";
+    var h = '<table class="w"><thead><tr><th>지점</th>';
+    for (j = 0; j < days; j++) {
+      var d = new Date(w.dates[j] + "T00:00:00");
+      h += "<th>" + w.dates[j].slice(8) + "<small>" + DAYS[d.getDay()] + "</small></th>";
+    }
+    h += "<th>합계</th><th>일평균</th></tr></thead><tbody>";
+    for (i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      h += '<tr class="' + (r.total === 0 ? "off" : "") + '" data-name="' + esc(r.name) + '"><td>' + esc(r.name) + "</td>";
+      for (j = 0; j < days; j++) {
+        var q = r.qty[j];
+        if (q == null) h += '<td class="none">–</td>';
+        else {
+          var a = max ? (q / max) * 0.5 : 0;
+          h += '<td style="background:rgba(47,107,255,' + a.toFixed(2) + ')">' + (q === 0 ? '<span style="color:#6b7385">0</span>' : n0(q)) + "</td>";
+        }
+      }
+      h += '<td class="tot">' + n0(r.total) + '</td><td class="avg">' + (r.avg ? r.avg.toLocaleString("ko-KR") : "-") + "</td></tr>";
+    }
+    h += "</tbody><tfoot><tr><td>하루 합계</td>";
+    for (j = 0; j < days; j++) h += "<td>" + (w.day_totals[j] == null ? "–" : n0(w.day_totals[j])) + "</td>";
+    h += "<td>" + n0(all) + "</td><td></td></tr></tfoot></table>";
+    box.innerHTML = h;
+    orderRows();
+  }
+  // 정렬: 줄을 새로 그리지 않고 같은 줄을 옮긴다.
+  function orderRows() {
+    var tbody = $("wBody").querySelector("tbody");
+    if (!tbody || !weeklyData) return;
+    var byName = {}, trs = Array.prototype.slice.call(tbody.children), i;
+    for (i = 0; i < trs.length; i++) byName[trs[i].getAttribute("data-name")] = trs[i];
+    var order = weeklyData.stores.slice();
+    if (sortByTotal) {
+      order = order.map(function (r, idx) { return { r: r, idx: idx }; })
+        .sort(function (a, b) { return (b.r.total - a.r.total) || (a.idx - b.idx); })
+        .map(function (x) { return x.r; });
+    }
+    for (i = 0; i < order.length; i++) tbody.appendChild(byName[order[i].name]);
+  }
+  // 알약 모양 선택 표시가 눌린 쪽으로 미끄러지듯 이동한다.
+  function placeThumb(instant) {
+    var t = $("thumb"), on = sortByTotal ? $("sortTotal") : $("sortOrder");
+    if (!on.offsetWidth) return;
+    if (instant) t.classList.add("init");
+    t.style.width = on.offsetWidth + "px";
+    t.style.transform = "translateX(" + on.offsetLeft + "px)";
+    if (instant) { void t.offsetWidth; t.classList.remove("init"); }
+  }
+  function loadWeekly() {
+    $("wBody").innerHTML = '<div class="empty" style="padding:24px">불러오는 중…</div>';
+    $("wsum").textContent = "";
+    get("/api/weekly?days=7", function (status, body) {
+      if (status !== 200) { $("wBody").innerHTML = '<div class="empty" style="padding:24px">서버에 연결할 수 없어요. (' + esc(status) + ')</div>'; return; }
+      try { weeklyData = JSON.parse(body); renderWeekly(); }
+      catch (e) { $("wBody").innerHTML = '<div class="empty" style="padding:24px">데이터를 읽지 못했어요.</div>'; }
+    });
+  }
+  function setSort(byTotal) {
+    sortByTotal = byTotal;
+    $("sortOrder").className = "segb" + (byTotal ? "" : " on");
+    $("sortTotal").className = "segb" + (byTotal ? " on" : "");
+    orderRows();
+    placeThumb(false);
+  }
+  $("sortOrder").addEventListener("click", function () { setSort(false); });
+  $("sortTotal").addEventListener("click", function () { setSort(true); });
+  $("tWeekly").addEventListener("click", function () { show("weekly"); });
+  window.addEventListener("resize", function () { if (current === "weekly") placeThumb(true); });
+
+  /* ---------- 월별 매출 ---------- */
+  var monthlyData = null, mSel = -1;
+  function man(n) { return Math.round(n / 10000).toLocaleString("ko-KR") + "만"; }
+  function niceMax(v) {
+    var m = v / 10000;
+    if (m <= 0) return 1000000;
+    var p = Math.pow(10, Math.floor(Math.log(m) / Math.LN10)), c = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < c.length; i++) if (c[i] * p >= m) return c[i] * p * 10000;
+    return 10 * p * 10000;
+  }
+  function renderMonthly() {
+    var ms = monthlyData, i, max = 0, sel = ms[mSel];
+    for (i = 0; i < ms.length; i++) if (ms[i].amount > max) max = ms[i].amount;
+    var top = niceMax(max), ticks = [0, top / 2, top];
+    // 차트
+    var h = '<div class="mchart"><div class="mplot">';
+    for (i = 0; i < ticks.length; i++) {
+      h += '<div class="mgrid" style="bottom:' + (ticks[i] / top * 100) + '%"><span class="mtick">' + (ticks[i] === 0 ? "0" : man(ticks[i])) + "</span></div>";
+    }
+    h += '<div class="mcols">';
+    for (i = 0; i < ms.length; i++) {
+      var pct = ms[i].amount / top * 100, mm = parseInt(ms[i].month.slice(5), 10);
+      h += '<div class="mcol' + (i === mSel ? " on" : "") + '" data-i="' + i + '" role="button" aria-label="' + mm + '월 매출 ' + won(ms[i].amount) + '">' +
+        (i === mSel && ms[i].amount > 0 ? '<span class="mval" style="bottom:calc(' + pct + '% + 6px)">' + man(ms[i].amount) + "</span>" : "") +
+        '<div class="mbar" style="height:' + pct + '%"></div></div>';
+    }
+    h += '</div></div><div class="mlabels">';
+    for (i = 0; i < ms.length; i++) {
+      var m2 = parseInt(ms[i].month.slice(5), 10);
+      h += '<div class="' + (i === mSel ? "on" : "") + '">' + m2 + "월" + ((i === 0 || m2 === 1) ? "<small>" + ms[i].month.slice(2, 4) + "년</small>" : "") + "</div>";
+    }
+    h += "</div></div>";
+    // 선택한 달의 요약
+    var avg = sel.days ? sel.amount / sel.days : 0, prev = mSel > 0 ? ms[mSel - 1] : null;
+    var inProgress = (mSel === ms.length - 1), dAvg = "", dSum = "";
+    function dl(pc, tail) { return '<div class="d ' + (pc >= 0 ? "up" : "down") + '">' + (pc >= 0 ? "\u25B2 " : "\u25BC ") + Math.abs(pc).toFixed(1) + "% (" + tail + ")</div>"; }
+    if (inProgress) {
+      // 진행 중인 달: 합계는 불공평하므로 하루 평균끼리 비교
+      var prevAvg = prev && prev.days ? prev.amount / prev.days : 0;
+      if (avg && prevAvg) dAvg = dl((avg - prevAvg) / prevAvg * 100, "전월 하루 평균 대비");
+    } else if (prev && prev.amount > 0 && sel.amount > 0) {
+      // 끝난 달: 매출 합계끼리 비교
+      dSum = dl((sel.amount - prev.amount) / prev.amount * 100, "전월 합계 대비");
+    }
+    h += '<div class="mstats">' +
+      '<div class="mstat"><div class="l">' + parseInt(sel.month.slice(5), 10) + '월 매출' + (inProgress ? " (진행 중)" : "") + '</div><div class="v">' + won(sel.amount) + "</div>" + dSum + "</div>" +
+      '<div class="mstat"><div class="l">수량</div><div class="v">' + n0(sel.qty) + "개</div></div>" +
+      '<div class="mstat"><div class="l">인쇄한 날</div><div class="v">' + sel.days + "일</div></div>" +
+      '<div class="mstat"><div class="l">하루 평균</div><div class="v">' + won(avg) + "</div>" + dAvg + "</div></div>";
+    // 일별 내역(표)
+    if (!sel.entries.length) {
+      h += '<div class="empty">이 달에는 인쇄 기록이 없어요.</div>';
+    } else {
+      h += '<table class="dt"><thead><tr><th>날짜</th><th>수량</th><th>매출</th><th>입금</th></tr></thead><tbody>';
+      for (i = sel.entries.length - 1; i >= 0; i--) {
+        var e = sel.entries[i], d = new Date(e.date + "T00:00:00");
+        h += "<tr><td>" + e.date.slice(5).replace("-", "/") + " " + DAYS[d.getDay()] + '</td><td>' + n0(e.qty) + "</td><td>" + won(e.amount) + '</td><td class="' + (e.deposit ? "" : "dim") + '">' + (e.deposit ? won(e.deposit) : "–") + "</td></tr>";
+      }
+      h += "</tbody><tfoot><tr><td>합계</td><td>" + n0(sel.qty) + "</td><td>" + won(sel.amount) + "</td><td>" + (sel.deposit ? won(sel.deposit) : "–") + "</td></tr></tfoot></table>";
+    }
+    $("mBody").innerHTML = h;
+  }
+  function loadMonthly() {
+    $("mBody").innerHTML = '<div class="empty">불러오는 중…</div>';
+    get("/api/monthly?months=12", function (status, body) {
+      if (status !== 200) { $("mBody").innerHTML = '<div class="empty">서버에 연결할 수 없어요. (' + esc(status) + ")</div>"; return; }
+      try {
+        monthlyData = JSON.parse(body).months;
+        if (mSel < 0 || mSel >= monthlyData.length) mSel = monthlyData.length - 1;
+        renderMonthly();
+      } catch (e) { $("mBody").innerHTML = '<div class="empty">데이터를 읽지 못했어요.</div>'; }
+    });
+  }
+  $("mBody").addEventListener("click", function (ev) {
+    var el = ev.target;
+    while (el && el !== this && !(el.className && String(el.className).indexOf("mcol") === 0)) el = el.parentNode;
+    if (el && el !== this && monthlyData) { mSel = parseInt(el.getAttribute("data-i"), 10); renderMonthly(); }
+  });
+  $("tMonthly").addEventListener("click", function () { show("monthly"); });
+  // 메인 타일에 이번 달 매출을 살짝 보여준다.
+  get("/api/monthly?months=1", function (status, body) {
+    if (status !== 200) return;
+    try { var m = JSON.parse(body).months[0]; if (m && m.days) $("monthSub").textContent = parseInt(m.month.slice(5), 10) + "월 " + won(m.amount); } catch (e) {}
+  });
+
+  /* ---------- 서버 상태 ---------- */
+  var stData = null, stFail = null, stBusy = 0, lastPoll = 0;
+  function dotState() { return stData ? (stData.ok ? "ok" : "bad") : (stFail ? "bad" : ""); }
+  function applyStatus() {
+    var st = dotState();
+    $("stDot").className = "dot" + (st ? " " + st : "");
+    $("stTxt").textContent = !st ? "확인 중" : stData ? (stData.ok ? "서버 정상" : "서버 점검") : "연결 안 됨";
+    var note = $("dnote");
+    if (stData && stData.disk_low) {
+      note.textContent = "저장 공간이 부족해요" + (stData.disk_free != null ? " (남은 " + (stData.disk_free / 1073741824).toFixed(1) + "GB)" : "");
+      note.className = "dnote on";
+    } else note.className = "dnote";
+    if (current === "status") renderStatus();
+  }
+  function renderStatus() {
+    var box = $("sBody");
+    if (!stData) {
+      box.innerHTML = stFail ? '<div class="sbanner"><span class="dot bad"></span><div>서버에 연결할 수 없어요<small>라즈베리파이 전원과 와이파이를 확인해 주세요. (' + esc(stFail) + ")</small></div></div>" : '<div class="empty">불러오는 중…</div>';
+      return;
+    }
+    var h = '<div class="sbanner"><span class="dot ' + (stData.ok ? "ok" : "bad") + '"></span><div>' +
+      (stData.ok ? "모두 정상이에요" : "확인이 필요해요") + "<small>" + (stData.ok ? "라즈베리파이와 프린터가 잘 동작하고 있어요" : esc(stData.problems.join(" · "))) + "</small></div></div>";
+    h += '<div class="sgrid">';
+    for (var i = 0; i < stData.items.length; i++) {
+      var it = stData.items[i];
+      h += '<div class="sc' + (it.ok === false ? " bad" : "") + '"><div class="l">' + (it.ok === null ? "" : '<span class="dot ' + (it.ok ? "ok" : "bad") + '"></span>') + esc(it.label) + '</div><div class="v">' + esc(it.value) + "</div>" +
+        (it.bar != null ? '<div class="sbar"><span style="width:' + Math.max(2, Math.min(100, it.bar)) + '%"></span></div>' : "") +
+        (it.sub ? '<div class="sub">' + esc(it.sub) + "</div>" : "") + "</div>";
+    }
+    var c = new Date(), when = pad(c.getHours()) + ":" + pad(c.getMinutes()) + ":" + pad(c.getSeconds());
+    h += '</div><div class="slive">실시간 · ' + when + " 갱신 (3초마다)</div>";
+    box.innerHTML = h;
+  }
+  function pollStatus() {
+    if (stBusy && Date.now() - stBusy < 12000) return;
+    stBusy = Date.now();
+    get("/api/status", function (status, body) {
+      stBusy = 0;
+      var d = null;
+      if (status === 200) { try { d = JSON.parse(body); } catch (e) {} }
+      if (d) { stData = d; stFail = null; } else { stData = null; stFail = status === 200 ? "응답 오류" : (status ? "오류 " + status : "연결 안 됨"); }
+      applyStatus();
+    });
+  }
+  // 메인에서는 30초마다, 서버 상태 화면에서는 3초마다 확인
+  setInterval(function () {
+    var gap = current === "status" ? 3000 : 30000;
+    if (Date.now() - lastPoll >= gap - 200) { lastPoll = Date.now(); pollStatus(); }
+  }, 1000);
+  lastPoll = Date.now(); pollStatus();
+  $("stat").addEventListener("click", function () { show("status"); });
+
+  /* ---------- 앱 목록 ---------- */
+  function loadApps() {
+    var box = $("appsBody");
+    box.innerHTML = "";
+    if (!A) return;
+    var list = [];
+    try { list = JSON.parse(A.getApps()); } catch (e) {}
+    list.forEach(function (a) {
+      var b = document.createElement("button");
+      b.className = "app";
+      b.innerHTML = '<img alt=""><span></span>';
+      b.querySelector("img").src = a.icon;
+      b.querySelector("span").textContent = a.label;
+      b.addEventListener("click", function () { A.launchApp(a.pkg); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- 설정 ---------- */
+  $("saveServer").addEventListener("click", function () {
+    var v = $("server").value.trim();
+    if (!v) { toast("주소를 입력해 주세요"); return; }
+    if (A) A.setServerUrl(v);
+    toast("저장했어요"); peek();
+  });
+  $("testServer").addEventListener("click", function () {
+    var v = $("server").value.trim();
+    if (A && v) A.setServerUrl(v);
+    toast("확인 중…");
+    get("/api/state", function (status) { toast(status === 200 ? "연결 성공" : "연결 실패"); });
+  });
+})();
+</script>
+</body>
+</html>

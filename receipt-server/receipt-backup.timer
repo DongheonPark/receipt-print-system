@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily receipt backup at 05:00 (Korea time)
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 Asia/Seoul
+# 새벽에 파이가 꺼져 있었다면 켜진 직후에 한 번 실행한다
+Persistent=true
+
+[Install]
+WantedBy=timers.target

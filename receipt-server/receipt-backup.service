@@ -1,0 +1,9 @@
+[Unit]
+Description=Receipt history backup to Google Drive
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/bin/bash /home/pi/receipt-server/backup.sh

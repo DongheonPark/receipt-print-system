@@ -1,0 +1,15 @@
+# 빌드·캐시
+home-hub/app/build/
+home-hub/.gradle/
+home-hub/local.properties
+*.apk
+__pycache__/
+.DS_Store
+
+# 사업장 정보가 들어 있는 파일은 올리지 않는다
+receipt-server/template.xlsx
+receipt-server/stamp*.png
+receipt-server/forms/*.pdf
+receipt-server/data/
+*.zip
+.env
