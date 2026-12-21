@@ -471,14 +471,14 @@
   }
   function loadHistory() {
     $("histBody").innerHTML = '<div class="empty">불러오는 중…</div>';
-    get("/api/history", function (status, body) {
+    get("/api/history?limit=30", function (status, body) {
       if (status !== 200) { $("histBody").innerHTML = '<div class="empty">서버에 연결할 수 없어요. (' + esc(status) + ')</div>'; return; }
       try { render(JSON.parse(body).entries || []); } catch (e) { $("histBody").innerHTML = '<div class="empty">내역을 읽지 못했어요.</div>'; }
     });
   }
   // 메인 타일에 가장 최근 총잔액을 살짝 보여준다.
   function peek() {
-    get("/api/history", function (status, body) {
+    get("/api/history?limit=1", function (status, body) {
       if (status !== 200) return;
       try {
         var list = JSON.parse(body).entries || [];

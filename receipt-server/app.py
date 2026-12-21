@@ -603,7 +603,17 @@ def monthly_api():
 
 @app.get("/api/history")
 def history_api():
-    return jsonify(entries=list(reversed(read_history()))[:15])
+    # ?date=YYYY-MM-DD 는 그 날짜 기록 하나, ?limit=N(1~100)은 최근 N개. 아무것도 없으면 예전처럼 15개.
+    entries = read_history()
+    day = (request.args.get("date") or "").strip()
+    if day:
+        return jsonify(entries=[e for e in entries if e.get("date") == day][:1])
+    try:
+        limit = int(request.args.get("limit", "15"))
+    except ValueError:
+        limit = 15
+    limit = max(1, min(limit, 100))
+    return jsonify(entries=list(reversed(entries))[:limit])
 
 
 @app.post("/api/render")

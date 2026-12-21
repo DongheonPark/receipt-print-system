@@ -319,7 +319,7 @@
   }
 
   function loadHistory() {
-    api("/api/history").then(function (r) {
+    api("/api/history?limit=1").then(function (r) {
       var box = $("history");
       if (!r.entries.length) return;
       box.innerHTML = "";
@@ -450,7 +450,7 @@
     refresh(); loadHistory();
     var m = /[?&]reprint=(\d{4}-\d{2}-\d{2})/.exec(location.search);
     if (m) {
-      api("/api/history").then(function (r) {
+      api("/api/history?date=" + m[1]).then(function (r) {
         var hit = null;
         r.entries.forEach(function (e) { if (e.date === m[1]) hit = e; });
         if (hit) { applyEntry(hit); $("preview").click(); }
